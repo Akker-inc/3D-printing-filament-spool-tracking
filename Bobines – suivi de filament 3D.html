@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bobines – suivi de filament 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+:root{--paper:#eef1f3;--panel:#fff;--ink:#14212b;--muted:#5b6b77;--line:#d5dce1;--accent:#0f766e;--on-accent:#fff;--warn:#b45309;--bad:#b91c1c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f171c;--panel:#172229;--ink:#e8eef2;--muted:#9fb0bb;--line:#2a3841;--accent:#5eead4;--on-accent:#06201c;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0f171c;--panel:#172229;--ink:#e8eef2;--muted:#9fb0bb;--line:#2a3841;--accent:#5eead4;--on-accent:#06201c;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 56px}
+h1{font-size:clamp(2.4rem,9vw,3.6rem);line-height:1;margin:0 0 6px;font-weight:800;letter-spacing:-.03em}
+h2{font-size:1.2rem;margin:36px 0 10px;font-weight:600}
+.lead{color:var(--muted);margin:0 0 22px;max-width:46ch}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;padding:14px 0;border-block:1px solid var(--line)}
+.stat b{display:block;font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:.88rem}
+.spool{padding:16px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.sw{flex:none;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:.88rem}
+.left{font-weight:800;font-size:1.25rem;text-align:right;white-space:nowrap}
+.left small{font-weight:400;color:var(--muted);font-size:.8rem}
+.bar{height:14px;margin:12px 0 6px;border-radius:3px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(0deg,rgba(0,0,0,.24) 0 1px,transparent 1px 3px),var(--c);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
+.tag{display:inline-block;font-size:.82rem;font-weight:600;color:var(--warn);margin-bottom:6px}
+.tag.bad{color:var(--bad)}
+.acts{flex-wrap:wrap;margin-top:8px;gap:8px}
+.acts input{width:96px}
+.empty{color:var(--muted);padding:14px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px}
+input[type=color]{padding:3px;cursor:pointer}
+textarea{min-height:96px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{min-height:44px;padding:8px 16px;font:inherit;font-weight:600;color:var(--on-accent);background:var(--accent);border:0;border-radius:999px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+button.chip{min-height:36px;padding:4px 14px;font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
+.chips span{color:var(--muted);font-size:.88rem}
+.cost{margin:12px 0;font-weight:600}
+.msg{min-height:1.4em;margin:10px 0 0;color:var(--muted);font-size:.9rem}
+.hist{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist .sw{width:22px;height:22px}
+.hist button{min-height:36px;padding:4px 12px;font-size:.85rem}
+details summary{cursor:pointer;font-weight:600;padding:8px 0}
+details p{color:var(--muted);font-size:.9rem;margin:4px 0 12px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Bobines</h1>
+  <p class="lead">Sache toujours ce qu’il reste de filament sur chaque bobine, et ce que coûte chaque impression.</p>
+  <div class="stats" id="stats"></div>
+
+  <h2>Mes bobines</h2>
+  <div id="spools"></div>
+
+  <h2>Enregistrer une impression</h2>
+  <div class="panel">
+    <div class="grid">
+      <div><label for="pspool">Bobine utilisée</label><select id="pspool"></select></div>
+      <div><label for="pgrams">Filament utilisé (g)</label><input id="pgrams" type="number" inputmode="decimal" min="0" step="0.1" placeholder="ex. 42"></div>
+      <div><label for="pname">Nom de la pièce</label><input id="pname" type="text" placeholder="ex. crochet de bureau"></div>
+    </div>
+    <p class="cost" id="pcost">Coût estimé : —</p>
+    <button id="padd">Enregistrer l’impression</button>
+    <p class="msg" id="pmsg" role="status"></p>
+  </div>
+
+  <h2>Ajouter une bobine</h2>
+  <div class="panel">
+    <div class="chips"><span>Raccourcis</span>
+      <button class="chip ghost" data-a="preset" data-name="Noir" data-color="#1c1c1c">Noir</button>
+      <button class="chip ghost" data-a="preset" data-name="Blanc" data-color="#f4f4f2">Blanc</button>
+      <button class="chip ghost" data-a="preset" data-name="Beige" data-color="#d8c3a0">Beige</button>
+    </div>
+    <div class="grid">
+      <div><label for="sname">Couleur ou marque</label><input id="sname" type="text" placeholder="ex. Beige"></div>
+      <div><label for="smat">Matière</label><input id="smat" type="text" value="PLA+"></div>
+      <div><label for="scolor">Couleur à l’écran</label><input id="scolor" type="color" value="#d8c3a0"></div>
+      <div><label for="sprice">Prix payé ($)</label><input id="sprice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex. 22"></div>
+      <div><label for="sweight">Poids du filament (g)</label><input id="sweight" type="number" inputmode="numeric" min="1" value="1000"></div>
+    </div>
+    <p class="msg" id="smsg" role="status"></p>
+    <button id="sadd">Ajouter la bobine</button>
+  </div>
+
+  <h2>Dernières impressions</h2>
+  <div id="hist"></div>
+
+  <h2>Passer du PC au téléphone</h2>
+  <details class="panel">
+    <summary>Copier ou importer mes données</summary>
+    <p>Les données restent sur l’appareil utilisé. Pour les retrouver ailleurs : génère le code ici, copie-le, puis colle-le sur l’autre appareil et importe-le. L’import remplace les données de cet appareil.</p>
+    <textarea id="xfer" aria-label="Code de transfert" spellcheck="false"></textarea>
+    <div class="row acts"><button id="xexp">Générer le code</button><button id="ximp" class="ghost">Importer ce code</button></div>
+    <p class="msg" id="xmsg" role="status"></p>
+  </details>
+</main>
+<script>
+const KEY="bobines-v1";
+let S={spools:[],prints:[]};
+try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.spools)&&Array.isArray(d.prints))S=d;}}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const money=n=>(Number(n)||0).toLocaleString("fr-CA",{style:"currency",currency:"CAD"});
+const grams=n=>Math.round(Number(n)||0).toLocaleString("fr-CA")+" g";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#888888";
+const msg=(id,t)=>{$(id).textContent=t;};
+const spoolOf=id=>S.spools.find(s=>s.id===id);
+
+function card(s){
+  const total=Number(s.total)||1,left=Number(s.left)||0,price=Number(s.price)||0;
+  const pct=Math.max(0,Math.min(100,left/total*100));
+  const tag=left<=0?'<div class="tag bad">Bobine vide</div>':left<=100?'<div class="tag">Presque vide, prévois la suivante</div>':"";
+  return `<div class="spool"><div class="row">
+    <span class="sw" style="background:radial-gradient(circle,var(--paper) 0 20%,${col(s.color)} 21%)"></span>
+    <div class="grow"><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.material)}, ${money(price/total*1000)} le kilo</div></div>
+    <div class="left">${grams(left)}<small> sur ${grams(total)}</small></div></div>
+    <div class="bar"><i style="width:${pct}%;--c:${col(s.color)}"></i></div>${tag}
+    <div class="row acts"><input type="number" inputmode="numeric" min="0" id="fix-${s.id}" value="${Math.round(left)}" aria-label="Poids restant en grammes">
+    <button class="ghost" data-a="fix" data-id="${s.id}">Corriger le restant</button>
+    <button class="ghost" data-a="del" data-id="${s.id}">Supprimer</button></div></div>`;
+}
+
+function render(){
+  const left=S.spools.reduce((a,s)=>a+(Number(s.left)||0),0);
+  const spent=S.prints.reduce((a,p)=>a+(Number(p.cost)||0),0);
+  const n=S.spools.length;
+  $("stats").innerHTML=`<div class="stat"><b>${n}</b><span>bobine${n>1?"s":""}</span></div><div class="stat"><b>${grams(left)}</b><span>de filament restant</span></div><div class="stat"><b>${money(spent)}</b><span>en impressions</span></div>`;
+  $("spools").innerHTML=n?S.spools.map(card).join(""):'<p class="empty">Aucune bobine pour l’instant. Ajoute la première plus bas.</p>';
+  const cur=$("pspool").value;
+  $("pspool").innerHTML=n?S.spools.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.material)}, ${grams(s.left)})</option>`).join(""):'<option value="">Ajoute d’abord une bobine</option>';
+  if(cur&&spoolOf(cur))$("pspool").value=cur;
+  const h=S.prints.slice().reverse().slice(0,15);
+  $("hist").innerHTML=h.length?h.map(p=>{const s=spoolOf(p.spoolId);const d=new Date(p.date).toLocaleDateString("fr-CA",{day:"numeric",month:"short"});
+    return `<div class="hist"><span class="sw" style="background:${col(s?s.color:p.color)}"></span><div class="grow"><div class="nm">${esc(p.name||"Impression")}</div><div class="sub">${d}, ${grams(p.grams)}, ${money(p.cost)}</div></div><button class="ghost" data-a="undo" data-id="${p.id}">Annuler</button></div>`;}).join(""):'<p class="empty">Rien d’enregistré pour l’instant.</p>';
+  preview();
+}
+
+function preview(){
+  const s=spoolOf($("pspool").value),g=parseFloat($("pgrams").value);
+  $("pcost").textContent=(s&&g>0)?"Coût estimé : "+money(g*s.price/s.total):"Coût estimé : —";
+}
+
+$("sadd").onclick=()=>{
+  const name=$("sname").value.trim(),price=parseFloat($("sprice").value),total=parseFloat($("sweight").value);
+  if(!name){msg("smsg","Indique la couleur ou la marque de la bobine.");return;}
+  if(!(price>=0)){msg("smsg","Indique le prix payé pour cette bobine.");return;}
+  if(!(total>0)){msg("smsg","Indique le poids du filament, en grammes.");return;}
+  S.spools.push({id:uid(),name,material:$("smat").value.trim()||"PLA+",color:$("scolor").value,price,total,left:total});
+  $("sname").value="";$("sprice").value="";save();render();msg("smsg","Bobine ajoutée.");
+};
+
+$("padd").onclick=()=>{
+  const s=spoolOf($("pspool").value),g=parseFloat($("pgrams").value);
+  if(!s){msg("pmsg","Ajoute d’abord une bobine.");return;}
+  if(!(g>0)){msg("pmsg","Indique le poids de filament utilisé, en grammes.");return;}
+  const used=Math.min(g,s.left);
+  S.prints.push({id:uid(),spoolId:s.id,color:s.color,name:$("pname").value.trim(),grams:g,used,cost:g*s.price/s.total,date:new Date().toISOString()});
+  s.left=Math.max(0,s.left-g);
+  $("pgrams").value="";$("pname").value="";save();render();
+  msg("pmsg",g>used?"Enregistré. La bobine ne contenait que "+grams(used)+", elle est maintenant vide.":"Impression enregistrée.");
+};
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==="preset"){$("sname").value=b.dataset.name;$("scolor").value=b.dataset.color;return;}
+  if(a==="fix"){const v=parseFloat($("fix-"+id).value),s=spoolOf(id);if(s&&v>=0){s.left=Math.min(v,s.total);save();render();}return;}
+  if(a==="del"){
+    if(b.dataset.armed){S.spools=S.spools.filter(x=>x.id!==id);save();render();return;}
+    b.dataset.armed="1";b.textContent="Confirmer la suppression";setTimeout(()=>{b.dataset.armed="";b.textContent="Supprimer";},3000);return;
+  }
+  if(a==="undo"){const p=S.prints.find(x=>x.id===id);if(!p)return;const s=spoolOf(p.spoolId);if(s)s.left=Math.min(s.total,s.left+(Number(p.used)||0));S.prints=S.prints.filter(x=>x.id!==id);save();render();}
+});
+
+$("pspool").onchange=preview;$("pgrams").oninput=preview;
+
+$("xexp").onclick=()=>{const t=$("xfer");t.value=JSON.stringify(S);t.focus();t.select();msg("xmsg","Code généré. Copie-le avec Ctrl+C, ou en appui long sur téléphone.");};
+$("ximp").onclick=()=>{
+  try{const d=JSON.parse($("xfer").value);if(!Array.isArray(d.spools)||!Array.isArray(d.prints))throw 0;
+    S={spools:d.spools,prints:d.prints};save();render();msg("xmsg","Données importées.");}
+  catch(e){msg("xmsg","Code invalide. Colle le code complet généré sur l’autre appareil.");}
+};
+
+render();
+</script>
+</body>
+</html>
