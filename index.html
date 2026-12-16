@@ -53,11 +53,13 @@ button.chip{min-height:36px;padding:4px 14px;font-size:.9rem}
 .hist button{min-height:36px;padding:4px 12px;font-size:.85rem}
 details summary{cursor:pointer;font-weight:600;padding:8px 0}
 details p{color:var(--muted);font-size:.9rem;margin:4px 0 12px}
+.langbar{display:flex;justify-content:flex-end;margin-bottom:8px}.langbar select{width:auto;min-width:130px}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
 </style>
 </head>
 <body>
 <main>
+  <div class="langbar"><select id="lang" aria-label="Language / Langue"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option></select></div>
   <h1>Bobines</h1>
   <p class="lead">Sache toujours ce qu’il reste de filament sur chaque bobine, et ce que coûte chaque impression.</p>
   <div class="stats" id="stats"></div>
@@ -113,46 +115,112 @@ let S={spools:[],prints:[]};
 try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.spools)&&Array.isArray(d.prints))S=d;}}catch(e){}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-const money=n=>(Number(n)||0).toLocaleString("fr-CA",{style:"currency",currency:"CAD"});
-const grams=n=>Math.round(Number(n)||0).toLocaleString("fr-CA")+" g";
+const LOC={en:"en-CA",fr:"fr-CA",es:"es-ES",de:"de-DE"};
+let LANG="en";
+try{const l=localStorage.getItem("bobines-lang");if(l&&LOC[l])LANG=l;}catch(e){}
+/* Clés = texte français d’origine. Valeurs = [anglais, espagnol, allemand]. */
+const D={
+"Bobines – suivi de filament 3D":["Spools – 3D filament tracker","Bobinas – control de filamento 3D","Spulen – 3D-Filament-Tracker"],
+"Bobines":["Spools","Bobinas","Spulen"],
+"Sache toujours ce qu’il reste de filament sur chaque bobine, et ce que coûte chaque impression.":["Always know how much filament is left on each spool, and what each print costs.","Sabe siempre cuánto filamento queda en cada bobina y cuánto cuesta cada impresión.","Behalte immer im Blick, wie viel Filament auf jeder Spule übrig ist und was jeder Druck kostet."],
+"Mes bobines":["My spools","Mis bobinas","Meine Spulen"],
+"Enregistrer une impression":["Log a print","Registrar una impresión","Druck erfassen"],
+"Bobine utilisée":["Spool used","Bobina usada","Verwendete Spule"],
+"Filament utilisé (g)":["Filament used (g)","Filamento usado (g)","Verbrauchtes Filament (g)"],
+"ex. 42":["e.g. 42","p. ej. 42","z. B. 42"],
+"Nom de la pièce":["Part name","Nombre de la pieza","Name des Teils"],
+"ex. crochet de bureau":["e.g. desk hook","p. ej. gancho de escritorio","z. B. Schreibtischhaken"],
+"Enregistrer l’impression":["Save print","Guardar impresión","Druck speichern"],
+"Ajouter une bobine":["Add a spool","Añadir una bobina","Spule hinzufügen"],
+"Raccourcis":["Shortcuts","Atajos","Schnellwahl"],
+"Noir":["Black","Negro","Schwarz"],
+"Blanc":["White","Blanco","Weiß"],
+"Couleur ou marque":["Color or brand","Color o marca","Farbe oder Marke"],
+"ex. Beige":["e.g. Beige","p. ej. Beige","z. B. Beige"],
+"Matière":["Material","Material","Material"],
+"Couleur à l’écran":["Display color","Color en pantalla","Anzeigefarbe"],
+"Prix payé ($)":["Price paid ($)","Precio pagado ($)","Bezahlter Preis ($)"],
+"ex. 22":["e.g. 22","p. ej. 22","z. B. 22"],
+"Poids du filament (g)":["Filament weight (g)","Peso del filamento (g)","Filamentgewicht (g)"],
+"Ajouter la bobine":["Add spool","Añadir bobina","Spule hinzufügen"],
+"Dernières impressions":["Recent prints","Últimas impresiones","Letzte Drucke"],
+"Passer du PC au téléphone":["From PC to phone","Del PC al teléfono","Vom PC aufs Handy"],
+"Copier ou importer mes données":["Copy or import my data","Copiar o importar mis datos","Meine Daten kopieren oder importieren"],
+"Les données restent sur l’appareil utilisé. Pour les retrouver ailleurs : génère le code ici, copie-le, puis colle-le sur l’autre appareil et importe-le. L’import remplace les données de cet appareil.":["Data stays on the device you use. To get it elsewhere: generate the code here, copy it, then paste it on the other device and import it. Importing replaces that device’s data.","Los datos se quedan en el dispositivo que usas. Para tenerlos en otro: genera el código aquí, cópialo, pégalo en el otro dispositivo e impórtalo. La importación reemplaza los datos de ese dispositivo.","Die Daten bleiben auf dem verwendeten Gerät. Um sie woanders zu nutzen: Code hier erzeugen, kopieren, auf dem anderen Gerät einfügen und importieren. Der Import ersetzt die Daten dieses Geräts."],
+"Code de transfert":["Transfer code","Código de transferencia","Übertragungscode"],
+"Générer le code":["Generate code","Generar código","Code erzeugen"],
+"Importer ce code":["Import this code","Importar este código","Diesen Code importieren"],
+"Coût estimé :":["Estimated cost:","Coste estimado:","Geschätzte Kosten:"],
+"bobine":["spool","bobina","Spule"],
+"bobines":["spools","bobinas","Spulen"],
+"de filament restant":["of filament left","de filamento restante","Filament übrig"],
+"en impressions":["spent on prints","en impresiones","für Drucke"],
+"Aucune bobine pour l’instant. Ajoute la première plus bas.":["No spools yet. Add your first one below.","Aún no hay bobinas. Añade la primera más abajo.","Noch keine Spulen. Füge unten die erste hinzu."],
+"Ajoute d’abord une bobine":["Add a spool first","Añade primero una bobina","Füge zuerst eine Spule hinzu"],
+"Ajoute d’abord une bobine.":["Add a spool first.","Añade primero una bobina.","Füge zuerst eine Spule hinzu."],
+"Impression":["Print","Impresión","Druck"],
+"Annuler":["Undo","Deshacer","Rückgängig"],
+"Rien d’enregistré pour l’instant.":["Nothing logged yet.","Todavía no hay nada registrado.","Noch nichts erfasst."],
+"Bobine vide":["Empty spool","Bobina vacía","Spule leer"],
+"Presque vide, prévois la suivante":["Almost empty, plan the next one","Casi vacía, prepara la siguiente","Fast leer, plane die nächste"],
+"le kilo":["per kilo","el kilo","pro Kilo"],
+"sur":["of","de","von"],
+"Poids restant en grammes":["Remaining weight in grams","Peso restante en gramos","Restgewicht in Gramm"],
+"Corriger le restant":["Adjust remaining","Corregir lo restante","Rest korrigieren"],
+"Supprimer":["Delete","Eliminar","Löschen"],
+"Confirmer la suppression":["Confirm deletion","Confirmar eliminación","Löschen bestätigen"],
+"Indique la couleur ou la marque de la bobine.":["Enter the spool’s color or brand.","Indica el color o la marca de la bobina.","Gib Farbe oder Marke der Spule an."],
+"Indique le prix payé pour cette bobine.":["Enter the price paid for this spool.","Indica el precio pagado por esta bobina.","Gib den Preis für diese Spule an."],
+"Indique le poids du filament, en grammes.":["Enter the filament weight, in grams.","Indica el peso del filamento, en gramos.","Gib das Filamentgewicht in Gramm an."],
+"Bobine ajoutée.":["Spool added.","Bobina añadida.","Spule hinzugefügt."],
+"Indique le poids de filament utilisé, en grammes.":["Enter the weight of filament used, in grams.","Indica el peso de filamento usado, en gramos.","Gib das verbrauchte Filament in Gramm an."],
+"Enregistré. La bobine ne contenait que {g}, elle est maintenant vide.":["Saved. The spool only had {g} left, it is now empty.","Guardado. La bobina solo tenía {g}, ahora está vacía.","Gespeichert. Die Spule enthielt nur noch {g}, sie ist jetzt leer."],
+"Impression enregistrée.":["Print saved.","Impresión guardada.","Druck gespeichert."],
+"Code généré. Copie-le avec Ctrl+C, ou en appui long sur téléphone.":["Code generated. Copy it with Ctrl+C, or long-press on a phone.","Código generado. Cópialo con Ctrl+C o con una pulsación larga en el móvil.","Code erzeugt. Kopiere ihn mit Strg+C oder per langem Tippen auf dem Handy."],
+"Données importées.":["Data imported.","Datos importados.","Daten importiert."],
+"Code invalide. Colle le code complet généré sur l’autre appareil.":["Invalid code. Paste the full code generated on the other device.","Código no válido. Pega el código completo generado en el otro dispositivo.","Ungültiger Code. Füge den vollständigen Code vom anderen Gerät ein."]
+};
+const t=s=>{const r=D[s];return LANG==="fr"||!r?s:r[{en:0,es:1,de:2}[LANG]]||s;};
+const money=n=>(Number(n)||0).toLocaleString(LOC[LANG],{style:"currency",currency:"CAD"});
+const grams=n=>Math.round(Number(n)||0).toLocaleString(LOC[LANG])+" g";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#888888";
-const msg=(id,t)=>{$(id).textContent=t;};
+const msg=(id,s)=>{$(id).textContent=t(s);};
 const spoolOf=id=>S.spools.find(s=>s.id===id);
 
 function card(s){
   const total=Number(s.total)||1,left=Number(s.left)||0,price=Number(s.price)||0;
   const pct=Math.max(0,Math.min(100,left/total*100));
-  const tag=left<=0?'<div class="tag bad">Bobine vide</div>':left<=100?'<div class="tag">Presque vide, prévois la suivante</div>':"";
+  const tag=left<=0?'<div class="tag bad">'+t("Bobine vide")+'</div>':left<=100?'<div class="tag">'+t("Presque vide, prévois la suivante")+'</div>':"";
   return `<div class="spool"><div class="row">
     <span class="sw" style="background:radial-gradient(circle,var(--paper) 0 20%,${col(s.color)} 21%)"></span>
-    <div class="grow"><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.material)}, ${money(price/total*1000)} le kilo</div></div>
-    <div class="left">${grams(left)}<small> sur ${grams(total)}</small></div></div>
+    <div class="grow"><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.material)}, ${money(price/total*1000)} ${t("le kilo")}</div></div>
+    <div class="left">${grams(left)}<small> ${t("sur")} ${grams(total)}</small></div></div>
     <div class="bar"><i style="width:${pct}%;--c:${col(s.color)}"></i></div>${tag}
-    <div class="row acts"><input type="number" inputmode="numeric" min="0" id="fix-${s.id}" value="${Math.round(left)}" aria-label="Poids restant en grammes">
-    <button class="ghost" data-a="fix" data-id="${s.id}">Corriger le restant</button>
-    <button class="ghost" data-a="del" data-id="${s.id}">Supprimer</button></div></div>`;
+    <div class="row acts"><input type="number" inputmode="numeric" min="0" id="fix-${s.id}" value="${Math.round(left)}" aria-label="${t("Poids restant en grammes")}">
+    <button class="ghost" data-a="fix" data-id="${s.id}">${t("Corriger le restant")}</button>
+    <button class="ghost" data-a="del" data-id="${s.id}">${t("Supprimer")}</button></div></div>`;
 }
 
 function render(){
   const left=S.spools.reduce((a,s)=>a+(Number(s.left)||0),0);
   const spent=S.prints.reduce((a,p)=>a+(Number(p.cost)||0),0);
   const n=S.spools.length;
-  $("stats").innerHTML=`<div class="stat"><b>${n}</b><span>bobine${n>1?"s":""}</span></div><div class="stat"><b>${grams(left)}</b><span>de filament restant</span></div><div class="stat"><b>${money(spent)}</b><span>en impressions</span></div>`;
-  $("spools").innerHTML=n?S.spools.map(card).join(""):'<p class="empty">Aucune bobine pour l’instant. Ajoute la première plus bas.</p>';
+  $("stats").innerHTML=`<div class="stat"><b>${n}</b><span>${t(n>1?"bobines":"bobine")}</span></div><div class="stat"><b>${grams(left)}</b><span>${t("de filament restant")}</span></div><div class="stat"><b>${money(spent)}</b><span>${t("en impressions")}</span></div>`;
+  $("spools").innerHTML=n?S.spools.map(card).join(""):'<p class="empty">'+t("Aucune bobine pour l’instant. Ajoute la première plus bas.")+'</p>';
   const cur=$("pspool").value;
-  $("pspool").innerHTML=n?S.spools.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.material)}, ${grams(s.left)})</option>`).join(""):'<option value="">Ajoute d’abord une bobine</option>';
+  $("pspool").innerHTML=n?S.spools.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.material)}, ${grams(s.left)})</option>`).join(""):'<option value="">'+t("Ajoute d’abord une bobine")+'</option>';
   if(cur&&spoolOf(cur))$("pspool").value=cur;
   const h=S.prints.slice().reverse().slice(0,15);
-  $("hist").innerHTML=h.length?h.map(p=>{const s=spoolOf(p.spoolId);const d=new Date(p.date).toLocaleDateString("fr-CA",{day:"numeric",month:"short"});
-    return `<div class="hist"><span class="sw" style="background:${col(s?s.color:p.color)}"></span><div class="grow"><div class="nm">${esc(p.name||"Impression")}</div><div class="sub">${d}, ${grams(p.grams)}, ${money(p.cost)}</div></div><button class="ghost" data-a="undo" data-id="${p.id}">Annuler</button></div>`;}).join(""):'<p class="empty">Rien d’enregistré pour l’instant.</p>';
+  $("hist").innerHTML=h.length?h.map(p=>{const s=spoolOf(p.spoolId);const d=new Date(p.date).toLocaleDateString(LOC[LANG],{day:"numeric",month:"short"});
+    return `<div class="hist"><span class="sw" style="background:${col(s?s.color:p.color)}"></span><div class="grow"><div class="nm">${esc(p.name||t("Impression"))}</div><div class="sub">${d}, ${grams(p.grams)}, ${money(p.cost)}</div></div><button class="ghost" data-a="undo" data-id="${p.id}">${t("Annuler")}</button></div>`;}).join(""):'<p class="empty">'+t("Rien d’enregistré pour l’instant.")+'</p>';
   preview();
 }
 
 function preview(){
   const s=spoolOf($("pspool").value),g=parseFloat($("pgrams").value);
-  $("pcost").textContent=(s&&g>0)?"Coût estimé : "+money(g*s.price/s.total):"Coût estimé : —";
+  $("pcost").textContent=t("Coût estimé :")+" "+((s&&g>0)?money(g*s.price/s.total):"—");
 }
 
 $("sadd").onclick=()=>{
@@ -172,17 +240,17 @@ $("padd").onclick=()=>{
   S.prints.push({id:uid(),spoolId:s.id,color:s.color,name:$("pname").value.trim(),grams:g,used,cost:g*s.price/s.total,date:new Date().toISOString()});
   s.left=Math.max(0,s.left-g);
   $("pgrams").value="";$("pname").value="";save();render();
-  msg("pmsg",g>used?"Enregistré. La bobine ne contenait que "+grams(used)+", elle est maintenant vide.":"Impression enregistrée.");
+  msg("pmsg",g>used?t("Enregistré. La bobine ne contenait que {g}, elle est maintenant vide.").replace("{g}",grams(used)):"Impression enregistrée.");
 };
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b)return;
   const a=b.dataset.a,id=b.dataset.id;
-  if(a==="preset"){$("sname").value=b.dataset.name;$("scolor").value=b.dataset.color;return;}
+  if(a==="preset"){$("sname").value=t(b.dataset.name);$("scolor").value=b.dataset.color;return;}
   if(a==="fix"){const v=parseFloat($("fix-"+id).value),s=spoolOf(id);if(s&&v>=0){s.left=Math.min(v,s.total);save();render();}return;}
   if(a==="del"){
     if(b.dataset.armed){S.spools=S.spools.filter(x=>x.id!==id);save();render();return;}
-    b.dataset.armed="1";b.textContent="Confirmer la suppression";setTimeout(()=>{b.dataset.armed="";b.textContent="Supprimer";},3000);return;
+    b.dataset.armed="1";b.textContent=t("Confirmer la suppression");setTimeout(()=>{b.dataset.armed="";b.textContent=t("Supprimer");},3000);return;
   }
   if(a==="undo"){const p=S.prints.find(x=>x.id===id);if(!p)return;const s=spoolOf(p.spoolId);if(s)s.left=Math.min(s.total,s.left+(Number(p.used)||0));S.prints=S.prints.filter(x=>x.id!==id);save();render();}
 });
@@ -196,7 +264,15 @@ $("ximp").onclick=()=>{
   catch(e){msg("xmsg","Code invalide. Colle le code complet généré sur l’autre appareil.");}
 };
 
-render();
+const SK="#stats,#spools,#hist,#pspool,#pcost,#lang,.msg,script,textarea",ST=[],AT=[];
+(function(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=n.nodeValue.trim();if(v&&!n.parentElement.closest(SK))ST.push([n,v]);}
+document.querySelectorAll("[placeholder],[aria-label]").forEach(el=>{if(el.id==="lang")return;["placeholder","aria-label"].forEach(a=>{if(el.hasAttribute(a))AT.push([el,a,el.getAttribute(a)]);});});})();
+function setLang(l){LANG=l;try{localStorage.setItem("bobines-lang",l);}catch(e){}
+  document.documentElement.lang=l;$("lang").value=l;
+  ST.forEach(([n,v])=>{n.nodeValue=t(v);});AT.forEach(([el,a,v])=>el.setAttribute(a,t(v)));
+  document.title=t("Bobines – suivi de filament 3D");render();}
+$("lang").onchange=e=>setLang(e.target.value);
+setLang(LANG);
 </script>
 </body>
 </html>
